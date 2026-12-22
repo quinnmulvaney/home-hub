@@ -1,10 +1,17 @@
 name: Push delivery
 
-# Runs every few minutes. Sends queued push notifications (like "Sam gave you a task") and each person's morning
-# summary. A normal run reads almost nothing, so it stays well inside the free limits.
+# Sends queued push notifications (like "Sam gave you a task") and each person's morning summary. A normal run reads
+# almost nothing, so it stays well inside the free limits.
+#
+# GitHub starts scheduled runs late and drops most of them (about 5 a day really happen), so:
+#   - it also runs after every bank sync, and
+#   - a run that starts in the early morning waits for 7 AM instead of finishing and hoping for another one.
 on:
   schedule:
     - cron: "*/5 * * * *"
+  workflow_run:
+    workflows: ["Bank sync"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -24,7 +31,7 @@ jobs:
   deliver:
     if: github.repository == 'quinnmulvaney/home-hub'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 345   # GitHub's own limit is 6 hours
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
@@ -44,3 +51,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           HOUSEHOLD_ID: ${{ secrets.HOUSEHOLD_ID }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          WAIT_MINUTES: ${{ github.event_name == 'workflow_dispatch' && '0' || '330' }}

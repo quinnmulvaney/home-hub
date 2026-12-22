@@ -1,7 +1,7 @@
 // Tasks you can hand to someone with one tap. Giving a task to another person:
 //   - puts it on their day (status 'pending' until they accept it or pass it back),
 //   - adds a notification for them (shows instantly if their app is open),
-//   - queues a phone push in `outbox` that the server job delivers within minutes.
+//   - queues a phone push in `outbox` that the server job delivers on its next run.
 import * as store from './store.js';
 import { logNotification } from './notifications.js';
 import { me, personById } from './people.js';

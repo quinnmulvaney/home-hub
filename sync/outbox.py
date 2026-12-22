@@ -1,14 +1,19 @@
-"""Fast job (runs every few minutes): deliver queued push notifications and send each person's morning summary.
+"""Deliver queued push notifications and send each person's morning summary.
 
   1. `outbox`: when someone hands a task to another person, the app queues a push here; this job sends it to that
-     person's phones and removes it, so it arrives within minutes.
+     person's phones and removes it.
   2. Morning summary: around 7 AM local time, once a day per person, a notification listing today's events and tasks.
      Calendars marked as work schedules are left out.
+
+GitHub starts scheduled jobs hours late, so a run can't count on starting at 7 AM. Instead, a run that starts in the
+early morning stays up (WAIT_MINUTES at most) until the summary is due, delivering anything queued every few minutes
+meanwhile. Runs at any other time finish right away.
 
 Cheap by design: a normal run reads only the (usually empty) outbox and one small state document.
 The repo is PUBLIC, so this logs counts only: never names, titles, amounts or ids.
 
-Env: FIREBASE_SERVICE_ACCOUNT, HOUSEHOLD_ID (both secrets), TZ_NAME (default America/New_York), DRY_RUN.
+Env: FIREBASE_SERVICE_ACCOUNT, HOUSEHOLD_ID (both secrets), TZ_NAME (default America/New_York), DRY_RUN,
+WAIT_MINUTES (default 0: never wait).
 """
 import datetime as dt
 import json
@@ -23,6 +28,9 @@ import insights
 
 TZ = ZoneInfo(os.environ.get("TZ_NAME") or "America/New_York")
 DRY_RUN = (os.environ.get("DRY_RUN") or "").lower() == "true"
+WAIT_MINUTES = int(os.environ.get("WAIT_MINUTES") or 0)
+POLL_SECONDS = 300
+DEFAULT_DIGEST_HOUR = 7
 
 
 def log(*a):
@@ -111,7 +119,7 @@ def run(hh, now):
     state = (st.to_dict() or {}) if st.exists else {}
     due = []
     for uid, p in people.items():
-        hour = int(p.get("digestHour") or 7)
+        hour = int(p.get("digestHour") or DEFAULT_DIGEST_HOUR)
         if p.get("digest") is False or state.get(uid) == today or not (hour <= now.hour < hour + 4):
             continue
         due.append(uid)
@@ -141,13 +149,55 @@ def run(hh, now):
     return delivered
 
 
+def seconds_until_summary(people, state, now):
+    """Seconds until the next morning summary still to come today, or None when there is nothing to wait for."""
+    today = now.date().isoformat()
+    waits = []
+    for uid, p in people.items():
+        due = now.replace(hour=int(p.get("digestHour") or DEFAULT_DIGEST_HOUR), minute=0, second=0, microsecond=0)
+        if p.get("digest") is False or state.get(uid) == today or due <= now:
+            continue
+        waits.append((due - now).total_seconds())
+    return min(waits) if waits else None
+
+
+def run_until_summary(hh, clock=lambda: dt.datetime.now(TZ), sleep=time.sleep, wait_minutes=None):
+    """One pass, then keep going every few minutes while a morning summary is close enough to wait for."""
+    limit = WAIT_MINUTES if wait_minutes is None else wait_minutes
+    stop_at = clock() + dt.timedelta(minutes=limit)
+    run(hh, clock())
+    if DRY_RUN or limit <= 0:
+        return
+    waited = failures = 0
+    while True:
+        try:
+            people = {p.id: (p.to_dict() or {}) for p in hh.collection("people").stream()}
+            st = hh.collection("bankSync").document("digest").get()
+            now = clock()
+            left = seconds_until_summary(people, (st.to_dict() or {}) if st.exists else {}, now)
+            if left is None or now + dt.timedelta(seconds=left) > stop_at:
+                break
+            if not waited:
+                log(f"Waiting about {round(left / 60)} min for the morning summary")
+            waited += 1
+            sleep(min(left + 5, POLL_SECONDS))
+            run(hh, clock())
+            failures = 0
+        except Exception as e:  # one network blip must not cost the whole morning
+            failures += 1
+            if failures >= 5:
+                raise
+            log(f"Pass skipped: {type(e).__name__}")
+            sleep(60)
+
+
 def main():
     key = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
     hid = os.environ.get("HOUSEHOLD_ID", "").strip()
     if not key or not hid:
         raise SystemExit("Missing FIREBASE_SERVICE_ACCOUNT or HOUSEHOLD_ID secret.")
     firebase_admin.initialize_app(credentials.Certificate(json.loads(key)))
-    run(firestore.client().collection("households").document(hid), dt.datetime.now(TZ))
+    run_until_summary(firestore.client().collection("households").document(hid))
 
 
 if __name__ == "__main__":
