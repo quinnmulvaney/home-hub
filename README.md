@@ -95,7 +95,7 @@ Run it manually any time: GitHub → Actions → Bank sync → Run workflow.
 
 **Goals**: savings goals, emergency fund (sized as 3 or 6 months of essential spending), and debt payoff (with interest). Each shows progress, the amount to set aside per month to hit the deadline, whether you're on track at your current pace, and a chart of saved vs. needed. Milestones (25/50/75/100%) and streaks keep it motivating. *Ways to get there faster* are computed from your own data: pay-yourself-first per paycheck, round-up jar, leftover-budget sweep, "what if I spend X% less on…", recurring charges to review, windfall splitter, 52-week challenge, no-spend days.
 
-**Wedding**: date, guest count and total budget; a budget split across the usual costs (edit any line); payments to vendors (optionally taken out of the wedding fund); a wedding fund with the monthly/weekly amount to save; charts for where the money goes and the saving path.
+**Wedding**: two views. *Checklist*: every task by topic or by date, the three things to do next, ideas you can keep or skip, payments still to make, and import from a file. Due dates follow the wedding date. *Budget*: date, guest count and total budget; a budget split across the usual costs (edit any line); payments to vendors (optionally taken out of the wedding fund); a wedding fund with the monthly/weekly amount to save; charts for where the money goes and the saving path.
 
 **Alerts**: when a category reaches its threshold you get a message and a banner right away. With push set up (below), the bank-sync job also sends a notification to your phones when a synced purchase crosses a limit, even with the app closed.
 
@@ -121,7 +121,8 @@ js/modules/budget.js    overview, transactions, plan, categories
 js/countdown.js         live countdown (reusable)
 js/sortable.js          drag-to-reorder (mouse, touch, keyboard)
 js/modules/goals.js     goals + ways to save faster
-js/modules/wedding.js   wedding planner
+js/modules/wedding.js   wedding planner (budget)
+js/modules/wedding-checklist.js  wedding checklist
 js/stats.js             shared calculations (averages, goal math, loans)
 js/charts.js            line chart and progress ring
 js/alerts.js            spending-limit alerts

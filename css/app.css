@@ -1220,7 +1220,7 @@ textarea.input { resize: vertical; min-height: 60px; font-family: inherit; }
 @media (min-width: 700px) { .cal-full .cal-day { min-height: 110px; } .cal-pill { font-size: 11px; } }
 
 /* status button in the top bar, next to the bell */
-.top-status { display: inline-flex; align-items: center; gap: 6px; max-width: 46vw; height: 34px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; border: 1px solid rgb(255 255 255 / .38); font-size: 13px; }
+.top-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; max-width: 46vw; height: 34px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .14); color: #fff; border: 1px solid rgb(255 255 255 / .38); font-size: 13px; }
 .top-status:hover { background: rgb(255 255 255 / .24); }
 .top-status .ts-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-status .ts-partner { display: inline-flex; align-items: center; gap: 2px; flex: none; }
@@ -1228,7 +1228,37 @@ textarea.input { resize: vertical; min-height: 60px; font-family: inherit; }
 @media (max-width: 520px) { .top-status .ts-text { max-width: 90px; } }
 @media (max-width: 520px) {
   .topbar h1 { font-size: 20px; }
+  .topbar h1 { flex: none; }
   .top-actions { gap: 6px; min-width: 0; }
+  .top-actions > .top-bell, .top-actions > .eye-btn, .top-actions > .sync-pill { flex: none; }
+  /* The status button needs the room here, so the sync pill shrinks to its colored dot (its label stays readable to
+     screen readers, and every other screen still shows it in full). */
+  .top-status ~ .sync-pill { width: 34px; height: 34px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  .top-status ~ .sync-pill::before { width: 10px; height: 10px; }
   .top-status { max-width: 34vw; padding: 0 8px; gap: 4px; }
   .top-status .ts-text { max-width: 64px; }
 }
+
+/* ---------- wedding checklist ---------- */
+.wed-tabs { margin-bottom: 14px; }
+.wed-tabs .tab { flex: 1; }
+.wl-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+.wl-filters::-webkit-scrollbar { display: none; }
+.wl-filters .fchip { flex: none; padding: 7px 12px; font-size: 13px; }
+.wl-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.wl-group > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; min-height: 28px; list-style: none; font-size: calc(16px * var(--fs-scale, 1)); color: var(--text); }
+.wl-group > summary::-webkit-details-marker { display: none; }
+.wl-group > summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; }
+.wl-group[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.wl-group > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.wl-group[open] > summary { margin-bottom: 6px; }
+.wl-name { flex: 1; min-width: 0; font-weight: 650; }
+.wl-task { align-items: flex-start; }
+.wl-task .check-circle { margin-top: 1px; }
+.wl-task .task-title { min-height: 26px; }
+.wl-note { margin: 4px 0 0; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.wl-skip { flex: none; padding: 4px 2px; }
+.wl-tag { font-size: 12px; line-height: 18px; padding: 2px 9px; border-radius: 999px; border: 0; background: var(--surface-2); color: var(--text-2); }
+.wl-tag.idea { background: var(--accent-soft); color: var(--accent); }
+.wl-tag.todo { background: var(--gold-soft); color: var(--gold-ink); }
+.wl-tag.doing { background: color-mix(in srgb, #b0399b 16%, var(--surface)); color: color-mix(in srgb, #b0399b 70%, var(--text)); }

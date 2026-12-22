@@ -25,7 +25,7 @@ export function generateDemo(todayISO) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const now = new Date(`${todayISO}T12:00:00`);
   const stamp = Date.now();
-  const data = { categories: {}, transactions: {}, accounts: {}, goals: {}, contributions: {}, settings: {}, weddingItems: {}, bankSync: {}, bills: {}, subscriptions: {}, notifications: {}, people: {}, calendars: {}, events: {}, tasks: {}, notes: {}, statuses: {}, outbox: {} };
+  const data = { categories: {}, transactions: {}, accounts: {}, goals: {}, contributions: {}, settings: {}, weddingItems: {}, weddingTasks: {}, bankSync: {}, bills: {}, subscriptions: {}, notifications: {}, people: {}, calendars: {}, events: {}, tasks: {}, notes: {}, statuses: {}, outbox: {} };
   const put = (coll, id, doc) => { data[coll][id] = { ...doc, id, updatedAt: stamp }; };
 
   // ---- categories (with monthly budgets) ----
@@ -121,6 +121,18 @@ export function generateDemo(todayISO) {
       dueDate: '', note: '',
     });
   });
+  [
+    ['Pay the venue balance', 'Venue & rentals', 'plan', 'todo', 30, 'Ask for a receipt.', 1600],
+    ['Book tables and chairs', 'Venue & rentals', 'plan', 'doing', 120, 'Waiting on two quotes.', 450],
+    ['Choose the menu', 'Food', 'plan', 'todo', 120, 'Tacos or barbecue.', 0],
+    ['Ask about allergies on the RSVP', 'Food', 'idea', 'todo', 75, 'Easier than calling everyone in the last week.', 0],
+    ['Book the cake tasting', 'Cake & cookies', 'plan', 'done', 150, '', 0],
+    ['First dress fitting', 'Outfits', 'plan', 'todo', 90, 'Bring the shoes you will wear.', 180],
+    ['Pick the first dance song', 'Music', 'plan', 'doing', 45, '', 0],
+    ['Make a rain plan', 'Day-of timeline', 'idea', 'todo', 90, 'Decide who makes the call, and by what time.', 0],
+    ['Write a family photo list', 'Photo & video', 'idea', 'todo', 30, 'Name one person to gather each group.', 0],
+    ['Send thank-you cards', 'After the wedding', 'idea', 'todo', -45, '', 0],
+  ].forEach(([title, section, kind, status, before, note, amount], order) => put('weddingTasks', `wt${order}`, { title, section, kind, status, before, note, amount, dueDate: '', who: '', phone: '', link: '', order, doneAt: 0 }));
   for (let k = 5; k >= 1; k--) contrib('wedding', monthsAgo(k, 5), 1300, k === 5 ? 'Started the fund' : '');
   contrib('wedding', monthsAgo(3, 8), -4000, 'Paid Venue');
   contrib('wedding', monthsAgo(2, 8), -1000, 'Paid Photography & video');

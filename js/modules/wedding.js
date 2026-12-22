@@ -1,13 +1,15 @@
 import * as store from '../store.js';
 import {
-  esc, money, parseAmount, todayISO, monthKey, addMonths, monthLabel, openModal, closeModal, toast, renderKeepingFocus, toastUndo, confirmDialog,
+  esc, money, parseAmount, todayISO, monthKey, addMonths, monthLabel, openModal, closeModal, toast, renderKeepingFocus, toastUndo, confirmDialog, pref, setPref,
 } from '../util.js';
 import { weddingSummary, round2, sumBy, WEDDING_ID } from '../stats.js';
 import { lineChart, ring } from '../charts.js';
 import { sortable } from '../sortable.js';
+import { createChecklist } from './wedding-checklist.js';
 
 // settings/wedding:  { date, guests, budget }
 // weddingItems:      { name, icon, estimate, paid, vendor, dueDate, note, order }
+// weddingTasks:      see wedding-checklist.js
 // contributions:     { goalId: 'wedding', amount (negative = paid out of the fund), date, note }
 store.registerCollections(['settings', 'weddingItems', 'contributions']);
 
@@ -39,10 +41,30 @@ export default {
     function hold() { holdDraw = true; setTimeout(() => { holdDraw = false; if (dirty) { dirty = false; draw(); } }, 400); }
 
 
+    const checklist = createChecklist({ getPlan: plan, redraw: () => draw() });
+    let tab = pref('wedTab', '');   // until you pick one: the checklist once it has tasks, otherwise the budget
+    const activeTab = () => tab || (checklist.count() ? 'checklist' : 'budget');
+
+    function tabBar() {
+      const open = checklist.openCount();
+      return `
+        <div class="tabs wed-tabs" role="tablist">
+          ${[['checklist', 'Checklist', open], ['budget', 'Budget', 0]].map(([id, label, n]) => `<button class="tab ${activeTab() === id ? 'active' : ''}" type="button" role="tab" aria-selected="${activeTab() === id}" data-action="wed-tab" data-id="${id}">${label}${n ? ` <span class="badge">${n}</span>` : ''}</button>`).join('')}
+        </div>`;
+    }
+
     function draw() {
       if (holdDraw || dragging) { dirty = true; return; }
+      if (activeTab() === 'checklist') {
+        renderKeepingFocus(root, `
+          ${tabBar()}
+          ${checklist.html()}
+          <button class="fab" data-action="wl-add" aria-label="Add a wedding task" title="Add a wedding task">+</button>`);
+        return;
+      }
       const w = weddingSummary(plan(), items, contribs);
       renderKeepingFocus(root, `
+        ${tabBar()}
         ${headerCard(w)}
         ${items.length ? `${splitCard()}${itemsCard()}${pathCard(w)}` : emptyCard()}
         <button class="fab" data-action="add-item" aria-label="Add a wedding expense" title="Add a wedding expense">+</button>`);
@@ -313,6 +335,8 @@ export default {
     root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-action]');
       if (!b) return;
+      if (b.dataset.action === 'wed-tab') { tab = b.dataset.id; setPref('wedTab', tab); draw(); return; }
+      if (b.dataset.action.startsWith('wl-')) { checklist.onClick(b.dataset.action, b.dataset.id); return; }
       const item = items.find((i) => i.id === b.dataset.id);
       switch (b.dataset.action) {
         case 'add-item': return itemModal(null);
@@ -323,6 +347,8 @@ export default {
         default:
       }
     });
+
+    root.addEventListener('toggle', (e) => checklist.onToggle(e.target), true);   // toggle doesn't bubble
 
     root.addEventListener('change', (e) => {
       const f = e.target.dataset.field;
@@ -340,6 +366,7 @@ export default {
       store.subscribe('settings', (l) => { settings = Object.fromEntries(l.map((d) => [d.id, d])); draw(); }),
       store.subscribe('weddingItems', (l) => { items = [...l].sort((a, b) => (a.order ?? 999) - (b.order ?? 999)); draw(); }),
       store.subscribe('contributions', (l) => { contribs = l; draw(); }),
+      store.subscribe('weddingTasks', (l) => { checklist.setTasks(l); draw(); }),
     ];
 
     sortable(root, {
